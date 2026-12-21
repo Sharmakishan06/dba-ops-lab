@@ -1,8 +1,44 @@
 # DBA Ops Lab
 
-Practice a PostgreSQL maintenance window from a Linux terminal. You take an empty Debian sandbox through installation, access provisioning, space reclamation, backup, patching, upgrade and fallback. Each exercise shows the commands before you run them. The next exercise uses the system you just changed.
+Practice 32 administration exercises across PostgreSQL, MySQL and Oracle in disposable Linux containers. The browser includes an interactive Bash terminal with command history, tab completion and live output.
 
-## Start here
+## Launch in a browser
+
+Use Python 3.10+ on macOS or Linux with Docker running locally. On Windows, the browser server requires a Linux environment such as WSL2 with Docker integration. Native Windows Python lacks the Unix terminal APIs used here. Windows and WSL are untested.
+
+Open the extracted folder in Terminal and run:
+
+```sh
+python3 serve.py
+```
+
+If your Mac uses an older default Python, use `python3.12 serve.py`. To choose your own browser, add `--no-open` and paste the entire private URL including the fragment after `#` into a new tab. The private key disappears from the address bar after loading. Keep the original terminal running.
+
+1. Choose an engine and click **Start sandbox**. Allow time for image downloads and database initialization.
+2. Try `whoami`, `pwd` and `df -h` in the terminal. **View commands** previews the selected exercise.
+3. At an empty Bash prompt, click **Run exercise** or type `next`. Exercises run in order, building on previous steps. A check mark means the guided script finished successfully. Manually typed commands do not earn marks and may change later results.
+4. Exit SQL clients before using **Run exercise**. Use **Stop sandbox** to discard the container and start over. Switching engines also discards the old sandbox after confirmation.
+5. Use Ctrl+C in the original server terminal to quit. Closing the browser alone leaves the sandbox running. Use one tab. If you refresh, start again and confirm removal of the previous session.
+
+| Engine | Exercises | What you practice |
+| --- | ---: | --- |
+| PostgreSQL 16 → 17 | 14 | Install binaries, manage access, reclaim space, test recovery, patch, upgrade and fall back |
+| MySQL 8.4 | 9 | Health checks, InnoDB provisioning, roles, index plans, logical backup, table maintenance and row recovery |
+| Oracle Free | 9 | Inspect FREEPDB1 and SQL patch history, manage tablespaces, quotas and roles, resize a datafile, shrink a segment and gather statistics |
+
+MySQL and Oracle start from initialized images. Only PostgreSQL includes binary installation, patching and major upgrade. On MySQL try `mysql -uroot -e 'SHOW DATABASES'`. On Oracle try `sqlplus / as sysdba`, then `show pdbs` and `exit`. For PostgreSQL, complete exercise 4 before connecting with `psql`.
+
+## Boundaries and testing
+
+Use a trusted local computer and synthetic data. The private link grants shell access to the training container. Never share it, expose the server or mount real database files. No database ports or host directories are published. PostgreSQL and MySQL run without networking. Oracle requires a private IP, so it gets a dedicated internal Docker network. MySQL uses a passwordless local root socket with TCP disabled. Oracle permits local SYSDBA. These settings are for disposable labs only.
+
+The training images are `mysql:8.4`, `gvenzl/oracle-free:23-slim` and the PostgreSQL images in the Dockerfile. Each has its own distribution terms. Image downloads and Docker build cache persist after cleanup. A forced server termination may leave containers named `ops-web-*`. Inspect them with `docker ps -a` before removing only your own practice container.
+
+Run `python3 workshop.py` for all three live suites or append one engine name (`postgres`, `mysql`, `oracle`). For optional end-to-end tests install Playwright in a separate Python environment with Google Chrome available and run `python3 browser_test.py`.
+
+Terminal assets are bundled locally: xterm.js 5.5.0 and its fit addon 0.10.0. See [xterm license](web/xterm/LICENSE) and [addon license](web/addon-fit/LICENSE).
+
+## PostgreSQL command-line alternative
 
 Install Python 3.10+ and start Docker Desktop in Linux container mode or a local Docker Engine. Extract the ZIP and open a terminal in the directory containing this file. Allow several GB for the first build.
 
@@ -27,7 +63,7 @@ psql -c '\dt+'
 exit
 ```
 
-## Maintenance plan
+### Maintenance plan
 
 | Exercise | Task | Evidence to inspect |
 | --- | --- | --- |
@@ -44,12 +80,12 @@ exit
 | 13 | Refresh statistics and verify data and access | Running major version, fingerprint and revoked privileges |
 | 14 | Rehearse fallback and return to 17 | Old-cluster data and final readiness |
 
-## Scope and cleanup
+### Scope and cleanup
 
 This is a disposable training environment. PostgreSQL 16.8 is deliberately old. The container runs with networking disabled, no published ports, no host directory mounts and a private Unix socket. The initial image build downloads PostgreSQL images. The launcher removes the practice container and anonymous volumes on normal exit. All practice data and backups disappear with it. To remove the local workshop image afterward, run `docker image rm dba-ops-lab:local`. Docker may retain build cache.
 
 The workshop uses prebuilt binaries and pg_ctl. It does not exercise OS package management, systemd, external authentication or physical disk resizing. Access tests use SET ROLE and privilege checks. The fallback assumes no application writes after cutover. A real maintenance window requires a separately tested recovery plan. VACUUM FULL blocks access and needs free disk for a rewrite.
 
-## Verification
+### Verification
 
 Tested on Docker Desktop on an Apple Silicon Mac. All 14 exercises passed with PostgreSQL 16.8 → 16.16 → 17.12. The sample relation went from 32,636,928 bytes to 3,293,184 bytes after the purge and rewrite. Versions and sizes can vary. Use `python3 lab.py verify --refresh` to fetch updated 16 and 17 images. Windows host execution has not been verified.

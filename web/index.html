@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DBA Ops Lab</title><link rel="stylesheet" href="/term.css"><link rel="stylesheet" href="/ui.css">
+<script defer src="/term.js"></script><script defer src="/fit.js"></script><script defer src="/ui.js"></script></head>
+<body>
+<header><div class="brand"><span class="logo">›_</span> DBA Ops Lab</div>
+<nav id="engines"></nav><button id="power">Start sandbox</button></header>
+<main><aside>
+<div class="row"><small>WORKSHOP</small><span id="count"></span></div>
+<h2 id="platform"></h2><progress id="bar" value="0"></progress>
+<div id="steps"></div></aside>
+<article><section>
+<div class="row"><small id="label"></small><button class="link" id="commands">View commands</button></div>
+<h1 id="title"></h1>
+<p id="goal"></p>
+<div class="row"><span id="tip">Start a sandbox to practice in Linux.</span><button id="run" disabled>Run exercise ↵</button></div>
+</section>
+<div class="shell"><div class="row toolbar"><strong>❯_ &nbsp; Linux terminal</strong><span id="status">Stopped</span>
+<button id="clear">Clear</button><button id="expand" aria-label="Expand terminal">⛶</button></div>
+<div id="terminal"></div></div>
+<footer>Disposable environment &nbsp;·&nbsp; No host folders mounted &nbsp;·&nbsp; Stop discards all changes</footer>
+</article></main>
+<dialog id="details"><div class="row"><h2>Exercise commands</h2><button id="close">Close</button></div><pre id="code"></pre><p>Run exercise executes this script in Bash. You can also explore independently in the terminal.</p></dialog>
+</body></html>
