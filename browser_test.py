@@ -46,6 +46,30 @@ def verify(page, engine, total):
             )
             page.keyboard.press('Enter')
             expect(terminal).to_contain_text('clean=10000')
+        if engine in ('mysql', 'oracle') and step == 10:
+            rows, target = (('1000', 'rescue_stock.stock') if engine == 'mysql'
+                            else ('500', 'OPS_OWNER.RESCUE_ORDERS'))
+            for evidence in ('03: missing', f'02: {rows} rows, rejected',
+                             f'01: {rows} rows, data verified',
+                             f'Recovered 01 in {target}'):
+                expect(terminal).to_contain_text(evidence)
+            # Check the restored values independently of the exercise snapshots.
+            if engine == 'mysql':
+                command = (
+                    "mysql -uroot -Ns -e \"SELECT CONCAT('clean=',COUNT(*)) "
+                    "FROM rescue_stock.stock WHERE notes=REPEAT('x',500) "
+                    "AND sku=CONCAT('SKU-',id) AND id BETWEEN 1 AND 1000\""
+                )
+            else:
+                command = (
+                    "printf '%s\\n' 'alter session set container=FREEPDB1;' "
+                    "\"select 'clean='||count(*) from ops_owner.rescue_orders "
+                    "where details=rpad('x',200,'x') and id between 1 and 500;\" "
+                    "| sqlplus -s -L / as sysdba"
+                )
+            page.keyboard.type(command)
+            page.keyboard.press('Enter')
+            expect(terminal).to_contain_text('clean=' + rows)
         print(engine, step, 'passed', flush=True)
     page.locator('#power').click()
     page.wait_for_timeout(2000)
@@ -54,7 +78,7 @@ def verify(page, engine, total):
 
 
 if __name__ == '__main__':
-    counts = {'postgres': 15, 'mysql': 9, 'oracle': 9}
+    counts = {'postgres': 15, 'mysql': 10, 'oracle': 10}
     parser = argparse.ArgumentParser()
     parser.add_argument('engine', choices=counts, nargs='?')
     engine = parser.parse_args().engine

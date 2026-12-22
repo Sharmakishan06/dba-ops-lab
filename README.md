@@ -1,6 +1,6 @@
 # DBA Ops Lab
 
-Practice 33 administration exercises across PostgreSQL, MySQL and Oracle in disposable Linux containers. The browser includes an interactive Bash terminal with command history, tab completion and live output.
+Practice 35 administration exercises across PostgreSQL, MySQL and Oracle in disposable Linux containers. The browser includes an interactive Bash terminal with command history, tab completion and live output.
 
 ## Set up the browser lab
 
@@ -68,7 +68,7 @@ Click **View commands** to inspect the Bash and SQL that will run. Close the pre
 
 ![First exercise preview showing Linux commands and SQL*Plus checks](docs/preview.png)
 
-At an empty Bash prompt, click **Run exercise** or type `next`. Look for **PASS**, a check mark and the progress counter **1 / 9**. The next exercise is selected automatically. Manually typed commands do not earn marks and can change the starting state for later exercises.
+At an empty Bash prompt, click **Run exercise** or type `next`. Look for **PASS**, a check mark and the progress counter **1 / 10**. The next exercise is selected automatically. Manually typed commands do not earn marks and can change the starting state for later exercises.
 
 ![Successful first Oracle exercise and the second exercise selected](docs/passed.png)
 
@@ -81,12 +81,16 @@ Exit any SQL client to return to Bash. **Stop sandbox** removes the container an
 | Engine | Exercises | What you practice |
 | --- | ---: | --- |
 | PostgreSQL 16 → 17 | 15 | Install binaries, manage access, reclaim space, test recovery, patch, upgrade and fall back |
-| MySQL 8.4 | 9 | Health checks, InnoDB provisioning, roles, index plans, logical backup, table maintenance and row recovery |
-| Oracle Free | 9 | Inspect FREEPDB1 and SQL patch history, manage tablespaces, quotas and roles, resize a datafile, shrink a segment and gather statistics |
+| MySQL 8.4 | 10 | Health checks, InnoDB provisioning, roles, index plans, logical backup, table maintenance and recovery from a verified backup |
+| Oracle Free | 10 | Inspect FREEPDB1 and SQL patch history, manage tablespaces, quotas and roles, resize a datafile, shrink a segment, gather statistics and recover a clean table |
 
 MySQL and Oracle start from initialized images. Only PostgreSQL includes binary installation, patching and major upgrade. On MySQL try `mysql -uroot -e 'SHOW DATABASES'`. The Oracle image build installs `procps-ng`. In the Oracle shell, run `ps -ef | grep '[p]mon'` to find the instance monitor without matching grep itself. On Oracle try `sqlplus / as sysdba`, then `show pdbs` and `exit`. For PostgreSQL, complete exercise 4 before connecting with `psql`.
 
 ## Recover the last clean backup
+
+All three engines now include this drill as exercise 10. [Jump to MySQL and Oracle](#mysql-and-oracle-recovery-drills).
+
+### PostgreSQL recovery drill
 
 **PostgreSQL exercise 10** asks which backup you would trust when the newest one disappears. Start PostgreSQL and complete exercises 1–9 in order. Exercise 9 creates `orders.dump` and records a fingerprint of the ordered event data separately in `expected`.
 
@@ -111,6 +115,46 @@ The first and last fingerprints should match. Event 10 should be valid. Event 10
 This drill uses logical dumps. It leaves the original `orders` database and `orders.dump` intact. It does not simulate physical block repair or use WAL for point-in-time recovery. The comparison assumes a known expected dataset. In a changing database, investigate differences against the expected transactions for each recovery point.
 
 To repeat the automated browser test with Chrome and Playwright installed, run `python3 browser_test.py postgres`.
+
+### MySQL and Oracle recovery drills
+
+Select **MySQL** or **Oracle**, complete exercises 1–9, then choose **Recover the last clean backup**. Before you click **Run exercise**, predict whether a successful restore with the right row count is enough to reopen the database.
+
+Each sandbox saves an ordered copy of the original rows as independent evidence. The drill restores backup 01 into a scratch table, changes one value in row 10, writes backup 02, adds a late record and writes backup 03. It removes only the newest drill file. A restore of 02 succeeds with the expected number of rows, but its contents differ. The drill discards that restore and keeps 01 only after all rows match. If no copy matches, the exercise fails.
+
+| Engine | Backup format | Untouched source | Verified recovery | Missing record |
+| --- | --- | --- | --- | --- |
+| MySQL | Single-table SQL dump | `warehouse.stock` | `rescue_stock.stock` (1,000 rows) | SKU-1001 |
+| Oracle | Oracle Data Pump external table file | `OPS_OWNER.ORDERS` | `OPS_OWNER.RESCUE_ORDERS` (500 rows) | Order 501 |
+
+At the Bash prompt, compare the evidence. The first command should report a difference. The second should print `Clean match`.
+
+```bash
+cmp recovery_drill/expected recovery_drill/02.actual
+cmp recovery_drill/expected recovery_drill/01.actual && echo 'Clean match'
+```
+
+On **MySQL**, inspect the repaired notes and look for the late SKU.
+
+```bash
+mysql -uroot -e "SELECT id,sku,LENGTH(notes) FROM rescue_stock.stock WHERE id IN (10,1001)"
+```
+
+![MySQL recovery rejecting backup 02 and verifying 1,000 restored rows](docs/mysql-recovery.png)
+
+On **Oracle**, inspect the recovered order in the pluggable database.
+
+```bash
+sqlplus -s -L / as sysdba <<'SQL'
+alter session set container=FREEPDB1;
+select id,length(details) from ops_owner.rescue_orders where id in (10,501);
+exit
+SQL
+```
+
+![Oracle recovery rejecting backup 02 and verifying 500 restored rows](docs/oracle-recovery.png)
+
+Only row 10 should appear, with length 500 on MySQL or 200 on Oracle. The later record needs independent replay. These are table-level recovery exercises with synthetic data. They do not use MySQL binary logs or Oracle RMAN. Run `python3 browser_test.py mysql` or `python3 browser_test.py oracle` for the corresponding end-to-end test.
 
 ## Linux tools in every sandbox
 

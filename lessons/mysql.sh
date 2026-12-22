@@ -77,3 +77,49 @@ CHECK TABLE stock;
 SQL
 test "$(mysql -uroot -Nse 'SELECT COUNT(*) FROM warehouse.stock')" = 1000
 STEP
+
+exercise 'Recover the last clean backup' 'The latest inventory dump is missing. Check every row before accepting a restore. Which stock entry needs replay?' <<'STEP'
+mkdir recovery_drill
+cd recovery_drill
+sql() { mysql -uroot -Ns -e "$1"; }
+dump() { mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF "$1" stock > "$2.sql"; }
+snapshot() { sql "SELECT id,HEX(sku),HEX(notes) FROM $1.stock ORDER BY id"; }
+
+# Save independent evidence and restore a working copy from the first dump.
+snapshot warehouse > expected
+test "$(wc -l < expected)" -eq 1000
+dump warehouse 01
+sql 'CREATE DATABASE incident_copy'
+mysql -uroot incident_copy < 01.sql
+snapshot incident_copy | cmp expected -
+sql "UPDATE incident_copy.stock SET notes='bad import' WHERE id=10"
+dump incident_copy 02
+sql "INSERT INTO incident_copy.stock VALUES (1001,'SKU-1001','late arrival')"
+dump incident_copy 03
+sql 'DROP DATABASE incident_copy'
+test -s 03.sql
+rm 03.sql
+
+selected=none
+for point in 03 02 01; do
+  if [ ! -f "$point.sql" ]; then
+    echo "$point: missing"
+    continue
+  fi
+  sql 'CREATE DATABASE rescue_stock'
+  mysql -uroot rescue_stock < "$point.sql"
+  snapshot rescue_stock > "$point.actual"
+  rows=$(wc -l < "$point.actual")
+  if cmp -s expected "$point.actual"; then
+    selected=$point
+    echo "$point: $rows rows, data verified"
+    break
+  fi
+  echo "$point: $rows rows, rejected after data checks"
+  sql 'DROP DATABASE rescue_stock'
+done
+test "$selected" = 01
+test "$(wc -l < 02.actual)" -eq 1000
+snapshot warehouse | cmp expected -
+echo "Recovered 01 in rescue_stock.stock. SKU-1001 requires replay."
+STEP
