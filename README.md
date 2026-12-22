@@ -2,23 +2,79 @@
 
 Practice 32 administration exercises across PostgreSQL, MySQL and Oracle in disposable Linux containers. The browser includes an interactive Bash terminal with command history, tab completion and live output.
 
-## Launch in a browser
+## Set up the browser lab
 
-Use Python 3.10+ on macOS or Linux with Docker running locally. On Windows, the browser server requires a Linux environment such as WSL2 with Docker integration. Native Windows Python lacks the Unix terminal APIs used here. Windows and WSL are untested.
+### 1. Prepare your computer
 
-Open the extracted folder in Terminal and run:
+Use **Python 3.10 or newer**, a local Docker engine and a browser. Allow several GB of free space and internet access for the first image build. You do not need to install the databases on your computer.
+
+| Platform | Setup |
+| --- | --- |
+| macOS | Install [Python](https://www.python.org/downloads/macos/) and [Docker Desktop](https://www.docker.com/products/docker-desktop/). Open Docker Desktop and wait for the engine to start. |
+| Linux | Install Python 3 and [Docker Engine](https://docs.docker.com/engine/install/). Check that your user can run Docker. |
+| Windows | Use a Linux shell in WSL2 with Docker Desktop integration enabled. Run all commands inside WSL. This path is untested. Native Windows Python lacks the required Unix terminal APIs. |
+
+In Terminal, check both prerequisites.
+
+```sh
+python3 --version
+docker info
+```
+
+Look for a **Server** section in the Docker output. If Docker cannot connect, start the engine and try again. If your Mac defaults to an older Python, use `python3.12` below after installing it.
+
+### 2. Get the project
+
+With Git installed, run both commands.
+
+```sh
+git clone https://github.com/Sharmakishan06/dba-ops-lab.git
+cd dba-ops-lab
+```
+
+Alternatively, select **Code → Download ZIP** on the [repository page](https://github.com/Sharmakishan06/dba-ops-lab), extract the archive and open Terminal inside `dba-ops-lab-main`. You should see `serve.py` in that folder.
+
+### 3. Launch the browser
 
 ```sh
 python3 serve.py
 ```
 
-If your Mac uses an older default Python, use `python3.12 serve.py`. To choose your own browser, add `--no-open` and paste the entire private URL including the fragment after `#` into a new tab. The private key disappears from the address bar after loading. Keep the original terminal running.
+Leave Terminal running. The server opens your default browser. To choose Chrome yourself, start with `python3 serve.py --no-open` instead. Copy the complete private URL printed in Terminal, including everything after `#`, into Chrome on the same computer. The key disappears from the address bar after loading. Each restart creates a new link. Keep it private because it gives access to a shell.
 
-1. Choose an engine and click **Start sandbox**. Allow time for image downloads and database initialization.
-2. Try `whoami`, `pwd` and `df -h` in the terminal. **View commands** previews the selected exercise.
-3. At an empty Bash prompt, click **Run exercise** or type `next`. Exercises run in order, building on previous steps. A check mark means the guided script finished successfully. Manually typed commands do not earn marks and may change later results.
-4. Exit SQL clients before using **Run exercise**. Use **Stop sandbox** to discard the container and start over. Switching engines also discards the old sandbox after confirmation.
-5. Use Ctrl+C in the original server terminal to quit. Closing the browser alone leaves the sandbox running. Use one tab. If you refresh, start again and confirm removal of the previous session.
+### 4. Start a sandbox
+
+Choose **Oracle** to follow these screenshots, then click **Start sandbox**. The first launch downloads and builds the image. Wait for **Connected** and a Bash prompt. MySQL and PostgreSQL use the same controls.
+
+![Oracle selected with Start sandbox in the top right and the terminal stopped](docs/start.png)
+
+### 5. Check the live terminal
+
+Click the dark terminal area. Type this command and press Enter.
+
+```sh
+whoami && ps -ef | grep '[p]mon'
+```
+
+You should see the Linux user `oracle` and the Oracle process monitor, such as `db_pmon_FREE`. The process ID will vary. Try `dba-tools` for a command reference or `dba-check` to run 104 Linux checks.
+
+![Connected Oracle terminal showing the service account and PMON process](docs/shell.png)
+
+### 6. Preview and run the first exercise
+
+Click **View commands** to inspect the Bash and SQL that will run. Close the preview when ready.
+
+![First exercise preview showing Linux commands and SQL*Plus checks](docs/preview.png)
+
+At an empty Bash prompt, click **Run exercise** or type `next`. Look for **PASS**, a check mark and the progress counter **1 / 9**. The next exercise is selected automatically. Manually typed commands do not earn marks and can change the starting state for later exercises.
+
+![Successful first Oracle exercise and the second exercise selected](docs/passed.png)
+
+### 7. Switch engines or finish
+
+Exit any SQL client to return to Bash. **Stop sandbox** removes the container and discards its data. Switching engines also asks you to discard the current sandbox. Choose another engine and start again, or press **Ctrl+C** in the original server terminal to quit. Closing the browser alone leaves the sandbox running. Use one tab. If you refresh, starting again may prompt you to remove the previous session.
+
+## Workshop catalog
 
 | Engine | Exercises | What you practice |
 | --- | ---: | --- |
@@ -104,3 +160,7 @@ The workshop uses prebuilt binaries and pg_ctl. It does not exercise OS package 
 ### Verification
 
 Tested on Docker Desktop on an Apple Silicon Mac. All 14 exercises passed with PostgreSQL 16.8 → 16.16 → 17.12. The sample relation went from 32,636,928 bytes to 3,293,184 bytes after the purge and rewrite. Versions and sizes can vary. Use `python3 lab.py verify --refresh` to fetch updated 16 and 17 images. Windows host execution has not been verified.
+
+## License
+
+DBA Ops Lab is available under the [MIT License](LICENSE). Bundled terminal libraries retain their own license notices. Database images and third-party packages are distributed separately under their respective terms.
