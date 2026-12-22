@@ -7,7 +7,7 @@ import subprocess as sp
 import time
 
 ROOT = Path(__file__).resolve().parent
-IMAGES = {'postgres': 'dba-ops-lab:local', 'mysql': 'mysql:8.4',
+IMAGES = {'postgres': 'dba-ops-lab:local', 'mysql': 'dba-ops-lab-mysql:local',
           'oracle': 'dba-ops-lab-oracle:local'}
 
 
@@ -60,7 +60,7 @@ next() {
   fi
 }
 prepare
-echo 'Linux shell ready. Type next to run the guided exercise.'
+echo 'Linux shell ready. Type dba-tools for commands or next for the guided exercise.'
 """
     return text
 
@@ -83,10 +83,9 @@ class Box:
     def start(self):
         local()
         e = self.engine
-        if e == 'postgres':
-            docker('build', '-t', IMAGES[e], '.', cwd=ROOT)
+        recipe = 'Dockerfile' if e == 'postgres' else f'Dockerfile.{e}'
+        docker('build', '-f', recipe, '-t', IMAGES[e], '.', cwd=ROOT)
         if e == 'oracle':
-            docker('build', '-f', 'Dockerfile.oracle', '-t', IMAGES[e], '.', cwd=ROOT)
             self.network = docker('network','create','--internal',self.name)
         args = ['run','--rm','-d','--network',self.network or 'none','--shm-size=1g',
                 '--name',self.name,'--security-opt','no-new-privileges']

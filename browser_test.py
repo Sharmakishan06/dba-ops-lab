@@ -7,9 +7,15 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def terminal_text(page):
+    return page.locator("#terminal").inner_text()[-250:]
+
+
 def verify(page, engine, total):
     page.locator('#' + engine).click()
     page.locator('#power').click()
+    page.wait_for_timeout(2000)
+    print(engine, page.locator("#status").inner_text(),terminal_text(page),flush=True)
     expect(page.locator('#status')).to_contain_text('Connected', timeout=900000)
     terminal = page.locator('#terminal')
     expect(terminal).to_contain_text('Linux shell ready')
@@ -17,6 +23,10 @@ def verify(page, engine, total):
     page.keyboard.type('echo OPS-$((120+3))')
     page.keyboard.press('Enter')
     expect(terminal).to_contain_text('OPS-123')
+    page.keyboard.type('dba-check')
+    page.keyboard.press('Enter')
+    expect(terminal).to_contain_text('104 checks passed, 0 failed', timeout=30000)
+    print(engine, '104 Linux checks passed', flush=True)
     expect(page.locator('#steps button')).to_have_count(total)
     page.locator('#commands').click()
     expect(page.locator('#code')).to_contain_text('id')
@@ -26,6 +36,8 @@ def verify(page, engine, total):
         expect(page.locator('#count')).to_have_text(f'{step} / {total}', timeout=60000)
         print(engine, step, 'passed', flush=True)
     page.locator('#power').click()
+    page.wait_for_timeout(2000)
+    print(engine, page.locator("#status").inner_text(),terminal_text(page),flush=True)
     expect(page.locator('#status')).to_have_text('Stopped', timeout=60000)
 
 

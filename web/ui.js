@@ -87,7 +87,7 @@ function welcome(){
   term.writeln('\r\n  \x1b[1;36mDBA Ops Lab\x1b[0m  /  '+versions[engine]);
   term.writeln('\r\n  Start a sandbox to open a live Bash shell.');
   term.writeln('  Use the guided exercises or type your own commands.');
-  term.writeln('\r\n  \x1b[90mExamples   id    df -h    pwd    ls -la\x1b[0m');
+  term.writeln('\r\n  \x1b[90mExamples   dba-tools    ps -ef    df -h    free -m\x1b[0m');
 }
 async function stop(){
   if(!confirm('Discard this sandbox and its data?'))return false;

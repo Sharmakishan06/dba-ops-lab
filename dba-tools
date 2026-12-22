@@ -1,0 +1,23 @@
+#!/bin/bash
+cat <<'HELP'
+DBA Ops Lab   |   Linux quick reference
+
+Host       id                       hostname              uname -a
+           lscpu                    uptime                ulimit -a
+Processes  ps -ef                   top (q to exit)       pgrep -af postgres
+           ps -ef | grep '[p]mon'   pgrep -af mysqld      lsof -p $$
+Memory     free -m                  vmstat 1 3            numactl --hardware
+Load       mpstat -P ALL 1 2        pidstat 1 3           sar -u 1 3
+Storage    df -h                    df -i                 du -sh .
+           iostat -xz 1 3           lsblk                 findmnt
+Network    ss -lnt                  netstat -an           ip addr
+           ping -c 1 127.0.0.1      getent hosts localhost
+Files      ls -lah                  tree -L 2 .           find . -name '*.log'
+Logs       tail -n 50 FILE          grep -in error FILE   less FILE
+Archives   tar -czf /tmp/logs.tgz FILE                    sha256sum FILE
+Editors    vi FILE                  vim FILE              nano FILE
+
+Try "dba-check" to verify the tools. Replace FILE with an actual file path.
+Use Ctrl+C to interrupt a command. Return to Bash before running "next".
+Statistics reflect the container and Docker VM. External networking is isolated.
+HELP

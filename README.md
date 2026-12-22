@@ -28,6 +28,21 @@ If your Mac uses an older default Python, use `python3.12 serve.py`. To choose y
 
 MySQL and Oracle start from initialized images. Only PostgreSQL includes binary installation, patching and major upgrade. On MySQL try `mysql -uroot -e 'SHOW DATABASES'`. The Oracle image build installs `procps-ng`. In the Oracle shell, run `ps -ef | grep '[p]mon'` to find the instance monitor without matching grep itself. On Oracle try `sqlplus / as sysdba`, then `show pdbs` and `exit`. For PostgreSQL, complete exercise 4 before connecting with `psql`.
 
+## Linux tools in every sandbox
+
+Type `dba-tools` in Bash for a quick reference or `dba-check` to run 104 smoke checks as your sandbox user. The first build needs internet access to fetch distribution packages. Previously running containers keep their original tools. Start a new sandbox from the updated server to get the changes.
+
+| Task | Examples |
+| --- | --- |
+| Check processes | `ps -ef`, `pgrep -af mysqld`, `top`, `lsof -p $$` |
+| Monitor resource pressure | `free -m`, `vmstat 1 3`, `mpstat -P ALL 1 2`, `pidstat 1 3`, `sar -u 1 3` |
+| Inspect disk and filesystem usage | `df -h`, `df -i`, `du -sh .`, `iostat -xz 1 3`, `lsblk`, `findmnt` |
+| Inspect network state | `ip addr`, `ss -lnt`, `netstat -an`, `ping -c 1 127.0.0.1` |
+| Review logs and configuration | `grep`, `awk`, `sed`, `tail`, `less`, `vim`, `nano`, `jq` |
+| Manage backups | `tar`, `gzip`, `zip`, `unzip`, `rsync`, `sha256sum` |
+
+[Check script](check-tools.sh) lists the exact commands and flags. It uses temporary files and loopback traffic. Some checks use help or version output, including editors, tracing and external network clients. Docker may restrict tracing, raw device access and NUMA information. CPU and disk statistics can reflect the Docker VM. Use live `sar` samples because historical collection is not configured. No host service manager or elevated shell access is required.
+
 ## Boundaries and testing
 
 Use a trusted local computer and synthetic data. The private link grants shell access to the training container. Never share it, expose the server or mount real database files. No database ports or host directories are published. PostgreSQL and MySQL run without networking. Oracle requires a private IP, so it gets a dedicated internal Docker network. MySQL uses a passwordless local root socket with TCP disabled. Oracle permits local SYSDBA. These settings are for disposable labs only.

@@ -1,3 +1,6 @@
 *
 !Dockerfile
 !lab.sh
+!tools.sh
+!check-tools.sh
+!dba-tools

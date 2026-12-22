@@ -1,6 +1,8 @@
 FROM gvenzl/oracle-free:23-slim
 USER root
-RUN microdnf --disablerepo='*' --enablerepo=ol8_baseos_latest install -y procps-ng \
-    && microdnf clean all \
-    && ps --version
+COPY tools.sh /opt/tools.sh
+RUN --mount=type=cache,target=/var/cache/yum,id=ops-oracle bash /opt/tools.sh
+RUN command -v vi >/dev/null || ln -s /usr/bin/vim /usr/local/bin/vi
+COPY --chmod=0755 check-tools.sh /usr/local/bin/dba-check
+COPY --chmod=0755 dba-tools /usr/local/bin/dba-tools
 USER oracle
