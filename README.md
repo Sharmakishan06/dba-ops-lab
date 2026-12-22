@@ -34,6 +34,8 @@ cd dba-ops-lab
 
 Alternatively, select **Code → Download ZIP** on the [repository page](https://github.com/Sharmakishan06/dba-ops-lab), extract the archive and open Terminal inside `dba-ops-lab-main`. You should see `serve.py` in that folder.
 
+![GitHub Code menu with Download ZIP at the bottom](docs/download.png)
+
 ### 3. Launch the browser
 
 ```sh
