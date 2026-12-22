@@ -109,6 +109,49 @@ psql -XAtd recovery -f fingerprint.sql | diff expected -
 dropdb recovery
 STEP
 
+exercise 'Recover the last clean backup' 'The newest dump is missing. Restore older copies in isolation and check their contents. Can a full row count hide a bad write?' <<'STEP'
+# Stage an incident in a disposable copy. Leave orders and its backup alone.
+mkdir recovery_drill
+cp orders.dump recovery_drill/01.dump
+createdb incident_copy
+pg_restore --exit-on-error -d incident_copy recovery_drill/01.dump
+psql -X -v ON_ERROR_STOP=1 -d incident_copy -c "UPDATE events SET payload='bad import' WHERE id=10"
+pg_dump -Fc -d incident_copy -f recovery_drill/02.dump
+psql -X -v ON_ERROR_STOP=1 -d incident_copy -c "INSERT INTO events VALUES (100001, 'late arrival')"
+pg_dump -Fc -d incident_copy -f recovery_drill/03.dump
+dropdb incident_copy
+# Lose only the newest dump created by this drill.
+rm recovery_drill/03.dump
+
+# Each restore starts empty. Compare with the independent exercise 9 baseline.
+selected=none
+for point in 03 02 01; do
+  archive="recovery_drill/$point.dump"
+  if [ ! -f "$archive" ]; then
+    echo "$point: missing"
+    continue
+  fi
+  createdb rescue_orders
+  pg_restore --exit-on-error -d rescue_orders "$archive"
+  rows=$(psql -XAt -v ON_ERROR_STOP=1 -d rescue_orders -c 'SELECT count(*) FROM events')
+  psql -XAt -v ON_ERROR_STOP=1 -d rescue_orders -f fingerprint.sql > "recovery_drill/$point.actual"
+  if [ "$rows" = 10000 ] && cmp -s expected "recovery_drill/$point.actual"; then
+    selected=$point
+    echo "$point: $rows rows, fingerprint verified"
+    break
+  fi
+  echo "$point: $rows rows, rejected after data checks"
+  dropdb rescue_orders
+done
+
+# Fail if the incident was skipped, a bad snapshot passed or no clean copy exists.
+test "$selected" = 01
+test -s recovery_drill/02.actual
+test ! -e recovery_drill/03.dump
+psql -XAt -v ON_ERROR_STOP=1 -d orders -f fingerprint.sql | diff expected -
+echo "Recovered 01 in rescue_orders. Event 100001 requires replay."
+STEP
+
 exercise 'Patch PostgreSQL 16' 'Stage updated binaries, stop the service, switch releases and verify both the running version and the restored data fingerprint.' <<'STEP'
 cp -R /media/patch patched16
 patched16/usr/lib/postgresql/16/bin/postgres --version

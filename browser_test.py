@@ -1,4 +1,5 @@
 """Run a separate browser test server. Requires Playwright and Chrome."""
+import argparse
 import signal
 import subprocess
 import sys
@@ -34,6 +35,17 @@ def verify(page, engine, total):
     for step in range(1, total + 1):
         page.locator('#run').click()
         expect(page.locator('#count')).to_have_text(f'{step} / {total}', timeout=60000)
+        if engine == 'postgres' and step == 10:
+            for evidence in ('03: missing', '02: 10000 rows, rejected',
+                             '01: 10000 rows, fingerprint verified',
+                             'Recovered 01 in rescue_orders'):
+                expect(terminal).to_contain_text(evidence)
+            page.keyboard.type(
+                "psql -XAtd rescue_orders -c \"SELECT 'clean=' || count(*) "
+                "FROM events WHERE payload=repeat(md5(id::text),8)\""
+            )
+            page.keyboard.press('Enter')
+            expect(terminal).to_contain_text('clean=10000')
         print(engine, step, 'passed', flush=True)
     page.locator('#power').click()
     page.wait_for_timeout(2000)
@@ -42,6 +54,10 @@ def verify(page, engine, total):
 
 
 if __name__ == '__main__':
+    counts = {'postgres': 15, 'mysql': 9, 'oracle': 9}
+    parser = argparse.ArgumentParser()
+    parser.add_argument('engine', choices=counts, nargs='?')
+    engine = parser.parse_args().engine
     server = subprocess.Popen([sys.executable, 'serve.py', '--no-open'],
                               cwd=Path(__file__).resolve().parent,
                               stdout=subprocess.PIPE, text=True)
@@ -51,8 +67,8 @@ if __name__ == '__main__':
             page = browser.new_page(viewport={'width': 1440, 'height': 925})
             page.on('dialog', lambda dialog: dialog.accept())
             page.goto(url)
-            for name, count in [('postgres', 14), ('mysql', 9), ('oracle', 9)]:
-                verify(page, name, count)
+            for name in [engine] if engine else counts:
+                verify(page, name, counts[name])
     finally:
         if server.poll() is None:
             server.send_signal(signal.SIGINT)

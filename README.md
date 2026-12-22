@@ -1,6 +1,6 @@
 # DBA Ops Lab
 
-Practice 32 administration exercises across PostgreSQL, MySQL and Oracle in disposable Linux containers. The browser includes an interactive Bash terminal with command history, tab completion and live output.
+Practice 33 administration exercises across PostgreSQL, MySQL and Oracle in disposable Linux containers. The browser includes an interactive Bash terminal with command history, tab completion and live output.
 
 ## Set up the browser lab
 
@@ -80,11 +80,37 @@ Exit any SQL client to return to Bash. **Stop sandbox** removes the container an
 
 | Engine | Exercises | What you practice |
 | --- | ---: | --- |
-| PostgreSQL 16 → 17 | 14 | Install binaries, manage access, reclaim space, test recovery, patch, upgrade and fall back |
+| PostgreSQL 16 → 17 | 15 | Install binaries, manage access, reclaim space, test recovery, patch, upgrade and fall back |
 | MySQL 8.4 | 9 | Health checks, InnoDB provisioning, roles, index plans, logical backup, table maintenance and row recovery |
 | Oracle Free | 9 | Inspect FREEPDB1 and SQL patch history, manage tablespaces, quotas and roles, resize a datafile, shrink a segment and gather statistics |
 
 MySQL and Oracle start from initialized images. Only PostgreSQL includes binary installation, patching and major upgrade. On MySQL try `mysql -uroot -e 'SHOW DATABASES'`. The Oracle image build installs `procps-ng`. In the Oracle shell, run `ps -ef | grep '[p]mon'` to find the instance monitor without matching grep itself. On Oracle try `sqlplus / as sysdba`, then `show pdbs` and `exit`. For PostgreSQL, complete exercise 4 before connecting with `psql`.
+
+## Recover the last clean backup
+
+**PostgreSQL exercise 10** asks which backup you would trust when the newest one disappears. Start PostgreSQL and complete exercises 1–9 in order. Exercise 9 creates `orders.dump` and records a fingerprint of the ordered event data separately in `expected`.
+
+Select **View commands** before running exercise 10. Look for the bad import and the late arrival. Predict which dump will pass and which event will need replay. Click **Run exercise** to stage the incident in a separate database and restore candidates in reverse order.
+
+| Recovery point | Observation | Decision |
+| --- | --- | --- |
+| 03 | The newest dump is deliberately removed after creation. | Skip the missing file. |
+| 02 | The restore succeeds and all 10,000 rows exist, but event 10 has the wrong payload. | Reject the copy because the fingerprint differs. |
+| 01 | Both the row count and the fingerprint match the known clean baseline. | Keep this copy in `rescue_orders`. |
+
+Before starting exercise 11, inspect the evidence yourself in Bash.
+
+```bash
+ls -lh recovery_drill
+cat expected recovery_drill/02.actual recovery_drill/01.actual
+psql -d rescue_orders -c "SELECT id, payload = repeat(md5(id::text), 8) AS valid FROM events WHERE id IN (10, 100001)"
+```
+
+The first and last fingerprints should match. Event 10 should be valid. Event 100001 is absent because it arrived after the clean snapshot. Record it for replay from an independent source. The lab does not replay it automatically.
+
+This drill uses logical dumps. It leaves the original `orders` database and `orders.dump` intact. It does not simulate physical block repair or use WAL for point-in-time recovery. The comparison assumes a known expected dataset. In a changing database, investigate differences against the expected transactions for each recovery point.
+
+To repeat the automated browser test with Chrome and Playwright installed, run `python3 browser_test.py postgres`.
 
 ## Linux tools in every sandbox
 
@@ -148,10 +174,11 @@ exit
 | 06–07 | Create a login and group, grant read access, revoke membership | Effective privileges before and after revocation |
 | 08 | Purge old rows and compare two vacuum operations | Remaining row count and bytes returned to disk |
 | 09 | Back up and restore to another database | Ordered row fingerprint |
-| 10 | Replace 16.8 with a newer 16.x binary distribution | Running version and data fingerprint |
-| 11–12 | Check compatibility and upgrade to 17 in copy mode | Upgrade report and intact old cluster |
-| 13 | Refresh statistics and verify data and access | Running major version, fingerprint and revoked privileges |
-| 14 | Rehearse fallback and return to 17 | Old-cluster data and final readiness |
+| 10 | Recover the last clean backup | Missing archive, rejected fingerprint and verified restore |
+| 11 | Replace 16.8 with a newer 16.x binary distribution | Running version and data fingerprint |
+| 12–13 | Check compatibility and upgrade to 17 in copy mode | Upgrade report and intact old cluster |
+| 14 | Refresh statistics and verify data and access | Running major version, fingerprint and revoked privileges |
+| 15 | Rehearse fallback and return to 17 | Old-cluster data and final readiness |
 
 ### Scope and cleanup
 
@@ -161,7 +188,7 @@ The workshop uses prebuilt binaries and pg_ctl. It does not exercise OS package 
 
 ### Verification
 
-Tested on Docker Desktop on an Apple Silicon Mac. All 14 exercises passed with PostgreSQL 16.8 → 16.16 → 17.12. The sample relation went from 32,636,928 bytes to 3,293,184 bytes after the purge and rewrite. Versions and sizes can vary. Use `python3 lab.py verify --refresh` to fetch updated 16 and 17 images. Windows host execution has not been verified.
+Tested on Docker Desktop on an Apple Silicon Mac. All 15 exercises passed with PostgreSQL 16.8 → 16.16 → 17.12. The sample relation went from 32,636,928 bytes to 3,293,184 bytes after the purge and rewrite. Versions and sizes can vary. Use `python3 lab.py verify --refresh` to fetch updated 16 and 17 images. Windows host execution has not been verified.
 
 ## License
 
