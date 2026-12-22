@@ -1,6 +1,7 @@
 exercise 'Inspect Oracle Free' 'Locate SQL*Plus and identify the active instance, version and pluggable database.' <<'STEP'
 id
 command -v sqlplus
+ps -ef | grep '[p]mon'
 df -h /opt/oracle/oradata
 sqlplus -s -L / as sysdba <<'SQL'
 whenever oserror exit failure

@@ -8,7 +8,7 @@ import time
 
 ROOT = Path(__file__).resolve().parent
 IMAGES = {'postgres': 'dba-ops-lab:local', 'mysql': 'mysql:8.4',
-          'oracle': 'gvenzl/oracle-free:23-slim'}
+          'oracle': 'dba-ops-lab-oracle:local'}
 
 
 def lessons(engine):
@@ -86,6 +86,7 @@ class Box:
         if e == 'postgres':
             docker('build', '-t', IMAGES[e], '.', cwd=ROOT)
         if e == 'oracle':
+            docker('build', '-f', 'Dockerfile.oracle', '-t', IMAGES[e], '.', cwd=ROOT)
             self.network = docker('network','create','--internal',self.name)
         args = ['run','--rm','-d','--network',self.network or 'none','--shm-size=1g',
                 '--name',self.name,'--security-opt','no-new-privileges']

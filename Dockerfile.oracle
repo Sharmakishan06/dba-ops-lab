@@ -1,0 +1,6 @@
+FROM gvenzl/oracle-free:23-slim
+USER root
+RUN microdnf --disablerepo='*' --enablerepo=ol8_baseos_latest install -y procps-ng \
+    && microdnf clean all \
+    && ps --version
+USER oracle

@@ -26,7 +26,7 @@ If your Mac uses an older default Python, use `python3.12 serve.py`. To choose y
 | MySQL 8.4 | 9 | Health checks, InnoDB provisioning, roles, index plans, logical backup, table maintenance and row recovery |
 | Oracle Free | 9 | Inspect FREEPDB1 and SQL patch history, manage tablespaces, quotas and roles, resize a datafile, shrink a segment and gather statistics |
 
-MySQL and Oracle start from initialized images. Only PostgreSQL includes binary installation, patching and major upgrade. On MySQL try `mysql -uroot -e 'SHOW DATABASES'`. On Oracle try `sqlplus / as sysdba`, then `show pdbs` and `exit`. For PostgreSQL, complete exercise 4 before connecting with `psql`.
+MySQL and Oracle start from initialized images. Only PostgreSQL includes binary installation, patching and major upgrade. On MySQL try `mysql -uroot -e 'SHOW DATABASES'`. The Oracle image build installs `procps-ng`. In the Oracle shell, run `ps -ef | grep '[p]mon'` to find the instance monitor without matching grep itself. On Oracle try `sqlplus / as sysdba`, then `show pdbs` and `exit`. For PostgreSQL, complete exercise 4 before connecting with `psql`.
 
 ## Boundaries and testing
 
